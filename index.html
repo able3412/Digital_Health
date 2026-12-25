@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>디지털 헬스 · 나의 건강 차트</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+:root{--bg:#e6f1f0;--card:#fff;--ink:#17324d;--sub:#5b7186;--line:#cfe0df;--teal:#0b8577;--head:#123a56;--warn:#c93d4a;--mid:#96660a;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not(.cap){--bg:#0d1b26;--card:#152838;--ink:#e8f2f4;--sub:#9fb6c5;--line:#2b465a;--teal:#3fd1bc;--head:#0a2a42;--warn:#ff8890;--mid:#f0bd55;color-scheme:dark}}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 'Noto Sans KR',sans-serif;padding:16px 12px 40px}
+#chart{max-width:960px;margin:auto;background:var(--bg);padding:4px}
+header{background:var(--head);color:#fff;border-radius:22px 22px 6px 6px;padding:22px 22px 6px}
+h1,h2{font-family:'Noto Sans KR',sans-serif;font-weight:900;letter-spacing:-.02em}
+h1{font-size:clamp(26px,6vw,40px)}
+header svg{width:100%;height:46px;display:block}
+section{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:18px;margin-top:12px}
+h2{font-size:21px;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:14px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.m{border:1px solid var(--line);border-left:5px solid var(--line);border-radius:4px 14px 14px 4px;padding:12px}
+.m.good{border-left-color:var(--teal)}.m.mid{border-left-color:var(--mid)}.m.warn{border-left-color:var(--warn)}
+label{font-weight:700;display:block;margin-bottom:6px}
+.r{display:flex;gap:6px;align-items:center}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px;width:100%;min-width:0}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid var(--teal)}
+textarea{min-height:90px;resize:vertical}
+.v{font-weight:700;margin-top:8px}.good .v{color:var(--teal)}.mid .v{color:var(--mid)}.warn .v{color:var(--warn)}
+small{display:block;color:var(--sub);font-size:12px;margin-top:4px}
+button,.btn{font:700 14px 'Noto Sans KR',sans-serif;border:0;border-radius:99px;background:var(--head);color:#fff;padding:10px 18px;cursor:pointer;text-decoration:none;display:inline-block}
+.sw{margin-top:8px}.sw button{padding:7px 14px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#sum{font:700 19px 'Noto Sans KR',sans-serif}
+dialog{margin:auto;width:min(94vw,520px);max-height:90vh;border:0;border-radius:14px;padding:14px;background:var(--card);color:var(--ink)}
+dialog img{width:100%;margin:10px 0}
+header{position:relative;overflow:hidden;padding-bottom:14px;background:linear-gradient(#ffffff0d 1px,transparent 1px) 0 0/22px 22px,linear-gradient(90deg,#ffffff0d 1px,transparent 1px) 0 0/22px 22px,var(--head)}
+header::after{content:'';position:absolute;top:0;bottom:0;width:90px;left:-100px;background:linear-gradient(90deg,transparent,#5ee6cf2b,transparent);animation:scan 5s linear infinite}
+@keyframes scan{to{left:110%}}
+#ecg{width:100%;height:90px;display:block}
+.live{display:flex;align-items:baseline;gap:6px;color:#5ee6cf;margin-top:10px}.live b{font-size:34px}.live small{color:#b7d9d5}
+.heart{color:#ff6f82;font-size:30px;display:inline-block;animation:beat var(--beat,.83s) infinite}
+@keyframes beat{15%{transform:scale(1.35)}30%{transform:scale(1)}}
+.dna{position:relative;height:34px;width:224px;margin-top:10px}
+.dna i{position:absolute;left:calc(var(--i)*14px + 4px);width:1px;height:100%;background:#ffffff22}
+.dna i::before,.dna i::after{content:'';position:absolute;left:-4px;top:0;width:8px;height:8px;border-radius:50%;background:#5ee6cf;animation:helix 1.8s ease-in-out infinite alternate;animation-delay:calc(var(--i)*-.2s)}
+.dna i::after{background:#ff8a9a;animation-direction:alternate-reverse}
+@keyframes helix{to{top:26px}}
+.m.flash{animation:flash .7s}@keyframes flash{40%{transform:scale(1.03);box-shadow:0 0 0 4px #0b857744}}
+.meter{display:flex;height:14px;border-radius:9px;overflow:hidden;background:var(--line);margin:10px 0}
+.meter i{width:0;transition:width .6s}
+.sw{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{background:var(--card);color:var(--ink);border:1px solid var(--line)}.chip[aria-pressed=true]{background:var(--teal);color:var(--card)}
+.pq{display:block;width:100%;text-align:left;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;margin-top:8px;font-weight:500}
+.cap *,.cap *::before,.cap *::after{animation:none!important;transition:none!important}.cap header::after{display:none}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
+.list .m{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1.3fr);gap:6px 16px;align-items:center;border:0;border-top:1px solid var(--line);border-radius:0;padding:11px 2px}
+.list .m:first-child{border-top:0}.list .m.flash{animation:none}
+.list label{grid-area:1/1;margin:0;font-weight:500}
+.list .r{grid-area:1/2}
+.list .v{grid-area:1/3;margin:0;justify-self:start;padding:4px 11px;border-radius:12px;font-size:13px}
+.list .v:empty{display:none}
+.list .good .v{background:rgba(11,133,119,.12)}.list .mid .v{background:rgba(150,102,10,.14)}.list .warn .v{background:rgba(201,61,74,.13)}
+.list .sw{grid-column:2/-1;margin:0}
+.list small{grid-column:1/-1;margin:0}.list small.hide{display:none}
+.info{width:19px;height:19px;padding:0;margin-left:6px;border:1px solid var(--line);background:none;color:var(--sub);font-size:11px;vertical-align:1px}
+@media(max-width:620px){
+.list .m{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+.list .v{grid-area:auto;grid-column:1/-1}
+.list .sw{grid-column:1/-1}
+.list #c_bp .r{grid-area:auto;grid-column:1/-1}}
+.r span{flex:none;white-space:nowrap}
+</style></head><body>
+<div id="chart">
+<header><h1>나의 디지털 건강 차트</h1><p>측정하고, 비교하고, AI와 함께 건강 습관을 설계해요</p>
+<div class="live"><span class="heart">♥&#xFE0E;</span><b id="bpm">72</b><span>bpm</span><small id="bpmNote">예시 리듬, 맥박을 입력하면 바뀌어요</small></div>
+<canvas id="ecg" aria-hidden="true"></canvas><div class="dna" id="dna" aria-hidden="true"></div>
+</header>
+
+<section><h2>내 정보</h2><div class="g">
+<div><label for="nick">닉네임</label><input id="nick" maxlength="12" placeholder="실명 대신 별명"></div>
+<div><label for="sex">성별</label><select id="sex"><option value="">선택</option><option>남</option><option>여</option></select></div>
+<div><label for="gr">학년</label><select id="gr"><option value="">선택</option></select></div>
+<div><label for="day">측정일</label><input id="day" type="date"></div></div>
+<small>입력한 내용은 어디에도 전송·저장되지 않아요. 창을 닫으면 사라지니 꼭 이미지로 저장하세요.</small></section>
+
+<section><h2>건강 정보 측정</h2><div class="list" id="body"></div></section>
+<section><h2>생활 습관</h2><div class="list" id="life"></div></section>
+<section><h2>마음과 컨디션</h2><div class="list" id="mind"></div></section>
+<section><h2>한눈에 보기</h2><p id="sum" aria-live="polite">값을 입력하면 결과가 모여요.</p><div class="meter" aria-hidden="true"><i style="background:var(--teal)"></i><i style="background:var(--mid)"></i><i style="background:var(--warn)"></i></div>
+<small>수업용 참고 결과이며 의학적 진단이 아니에요. 걱정되는 값은 다시 측정하고, 보건 선생님이나 보호자에게 알려 주세요.</small></section>
+
+<section><h2>AI에게 물어보기</h2>
+<div data-x><p>주제를 고르고 질문을 누르면, 내 측정 결과가 함께 담겨 복사돼요.</p>
+<small>좋은 질문 = 역할 + 내 상황 + 원하는 답의 형식. 이름이나 학교는 AI에 입력하지 마세요.</small>
+<div class="bar" id="chips"></div><div id="list"></div></div>
+<label style="margin-top:14px">내가 고른 질문 (자유롭게 고쳐 보세요)</label>
+<textarea id="auto" style="min-height:170px" aria-label="내가 고른 질문"></textarea>
+<div class="bar" data-x><button id="copy">질문 복사하기</button></div></section>
+<section><h2>생성형 AI를 활용한 건강 관리법</h2><textarea style="min-height:200px" aria-label="건강 관리법" placeholder="AI의 답변 중 내가 실천할 습관을 골라 적어 보세요"></textarea></section>
+</div>
+<div class="bar" style="justify-content:center"><button id="save">이미지로 저장하기</button></div>
+<dialog id="dlg"><p>저장이 안 되면 이미지를 길게 눌러 저장하세요.</p><img id="img" alt="저장할 건강 차트"><div class="bar"><a class="btn" id="dl">다운로드</a><button onclick="dlg.close()">닫기</button></div></dialog>
+
+<script>
+const $=id=>document.getElementById(id);
+['초1','초2','초3','초4','초5','초6','중1','중2','중3','고1','고2','고3'].forEach((t,i)=>$('gr').add(new Option(`${t} (만 ${i+6}~${i+7}세)`,i)));
+/* 악력 '평균' 구간(kg) [남하,남상,여하,여상]. 초1·5, 중1, 고1·2는 PAPS 3등급 참고, 나머지 학년은 사이값 추정 */
+const GRIP=[[10.5,14,9,12],[12,15.5,10,13],[13.5,17.5,11.5,14.5],[15,20,13.5,16.5],[17,23,15.5,19],[19,26,17,21],[22.5,30,19,23],[28.5,36,19.5,25.5],[33,40.5,19.5,27],[35.5,42.5,23,29],[39,46,25,29.5],[39,46,25,29.5]];
+const G=t=>['good',t],M=t=>['mid',t],W=t=>['warn',t];
+const need=M('성별·학년을 선택해 주세요');
+const scale=(v,a,b,c)=>v>=a?G('우수'):v>=b?G('평균 이상'):v>=c?M('보통'):W('연습이 필요해요');
+const k=g=>g<0?1:g<3?.6:g<6?.8:1;
+const five=(v,rev)=>{const x=rev?6-v:v;return x>=4?G('좋아요'):x==3?M('보통'):W('힘들다면 믿을 만한 어른께 이야기해요')};
+/* [영역,id,이름,단위,최소,최대,설명,판정,스톱워치] */
+const F=[
+['body','bp','혈압','mmHg',40,220,'정상 120·80 미만 / 주의 120~139·80~89 / 의심 140·90 이상. 성인 기준이라 학생은 이보다 낮아도 높은 편일 수 있어요',(v,g,x,d)=>!d?M('이완기도 입력해 주세요'):v>=140||d>=90?W('고혈압 의심 · 싱겁게 먹고 꾸준히 움직이며, 보호자·보건 선생님과 상담해 보세요'):v>=120||d>=80?M('고혈압 주의'):G('정상')],
+['body','grip','악력','kg',1,90,'PAPS 참고(일부 학년은 추정)',(v,g,x)=>{if(g<0||!x)return need;const [a,b]=GRIP[g].slice(x=='남'?0:2);const t=`평균 구간 ${a}~${b}kg`;return v<a?W('평균 이하 · '+t):v<b?M('평균 · '+t):v<b*1.2?G('평균 이상 · '+t):G('우수 · '+t)}],
+['body','spo','산소포화도','%',50,100,'일반적인 정상 범위 95~100%',v=>v>=95?G('정상'):v>90?M('손을 따뜻하게 하고 다시 측정'):W('바로 선생님께 알려요')],
+['body','hr','맥박','bpm',30,220,'안정 시 초1~5는 70~120, 그 이상은 60~100',(v,g)=>{if(g<0)return need;const [a,b]=g<5?[70,120]:[60,100];return v<a?M('느린 편 (운동선수는 흔해요)'):v>b?W('빠른 편, 쉬고 다시 측정'):G('정상 범위')}],
+['body','ruler','민첩성 · 자 잡기','cm',0,30,'30cm 자, 짧을수록 빨라요 (수업용 척도)',(v,g)=>{const a=g<0?0:g<3?4:g<6?2:0;return v<=15+a?G(`우수 · 반응 약 ${Math.sqrt(v/490).toFixed(2)}초`):v<=20+a?G('평균 이상'):v<=25+a?M('보통'):W('연습이 필요해요')}],
+['body','catch','민첩성 · 기물 잡기','개',0,6,'떨어지는 6개 중 잡은 수 (수업용 척도)',v=>scale(v,6,4,2)],
+['body','bal','균형감각','초',0,600,'눈 감고 한 발 서기 (수업용 척도)',(v,g)=>scale(v,30*k(g),15*k(g),8*k(g))],
+['body','br','호흡유지력','초',0,300,'앉아서 측정, 어지러우면 즉시 중단! 폐활량 검사와는 달라요',(v,g)=>scale(v,60*k(g),40*k(g),20*k(g)),1],
+['life','bed','취침 시간 (잠든 시각)','',0,0,'',null],
+['life','up','기상 시간 (깬 시각)','',0,0,'권장 수면: 초 9~12시간, 중·고 8~10시간',(v,g)=>{const b=$('bed').value;if(!b)return M('취침 시간도 입력해 주세요');const n=t=>t.split(':')[0]*60+ +t.split(':')[1],m=(n(v)-n(b)+1440)%1440,h=m/60,t=`수면 ${Math.floor(h)}시간 ${m%60}분 · `;if(g<0)return M(t+'학년을 선택해 주세요');const [a,z]=g<6?[9,12]:[8,10];return h<a-1?W(t+'많이 부족'):h<a?M(t+'조금 부족'):h<=z?G(t+'권장 범위'):M(t+'권장보다 길어요')}],
+['life','wk','중간 기상 횟수','회',0,20,'',v=>v<=1?G('편안한 수면'):v<=3?M('가끔 깨는 편'):W('자주 깨요')],
+['life','water','물 섭취량','L',0,10,'음식 속 수분 제외, 2020 한국인 영양소 섭취기준 참고',(v,g,x)=>{if(g<0||!x)return need;const r=x=='여'?.9:g<3?.9:g<9?1:1.2,t=`권장 약 ${r}L · `;return v>3.5?M(t+'너무 많아요'):v>=r?G(t+'충분'):v>=r*.7?M(t+'조금 부족'):W(t+'부족')}],
+['life','step','하루 걸음 수','걸음',0,60000,'수업용 실천 목표: 초 9,000보, 중·고 8,000보',(v,g)=>{if(g<0)return need;const r=g<6?9000:8000,t=`목표 ${r.toLocaleString()}보 · `;return v>=r?G(t+'달성'):v>=5000?M(t+'조금만 더!'):W(t+'더 걸어 봐요')}],
+['life','phone','스마트폰 사용시간','시간',0,24,'여가용 2시간 이내 권장. 2025 동영상 시청 평균: 초4~6 2.4 / 중 3.9 / 고 3.8시간',(v,g)=>{const a=g<0?null:g<6?2.4:g<9?3.9:3.8;return v<=2?G('권장 범위'):a&&v<=a?M('권장 초과, 또래 영상 평균 이내'):W('사용 시간을 줄여 봐요')}],
+['mind','st','스트레스 (1 적음~5 많음)','점',1,5,'',v=>five(v,1)],
+['mind','mood','기분 (1 나쁨~5 좋음)','점',1,5,'',v=>five(v)],
+['mind','cond','컨디션 (1 나쁨~5 좋음)','점',1,5,'',v=>five(v)],
+['mind','focus','순수 집중 공부 시간 (60분 중)','분',0,60,'60분 동안 딴짓 없이 공부한 시간 (수업용 척도)',v=>{const t=`집중률 ${Math.round(v/60*100)}% · `;return v>=45?G(t+'훌륭해요'):v>=30?M(t+'보통'):W(t+'집중 환경을 점검해요')}]];
+
+for(const [z,id,n,u,a,b,h,,sw] of F){
+ const time=id=='bed'||id=='up';
+ const inp=(i,l,p='')=>`<input id="${i}" type="${time?'time':'number'}" ${time?'':`min="${a}" max="${b}" step="any" inputmode="decimal"`} aria-label="${l}" placeholder="${p}">`;
+ $(z).insertAdjacentHTML('beforeend',`<div class="m" id="c_${id}"><label for="${id}">${n}</label><div class="r">${id=='bp'?inp(id,'수축기','수축기')+'/'+inp('dia','확장기','확장기'):inp(id,n)}<span>${u}</span></div>${id=='br'?'<div class="sw" data-x><button id="go">시작</button><button id="stop">정지</button><button id="reset">초기화</button></div>':''}<div class="v" id="v_${id}"></div><small>${h}</small></div>`);
+}
+
+document.querySelectorAll('.list .m').forEach(m=>{
+ const h=m.querySelector('small');
+ if(!h.textContent){h.remove();return}
+ if(m.id=='c_bp'||m.id=='c_br')return;
+ h.className='hide';
+ const b=document.createElement('button');b.type='button';b.className='info';b.textContent='i';
+ b.setAttribute('data-x','');b.setAttribute('aria-label','기준 보기');b.setAttribute('aria-expanded','false');
+ b.onclick=()=>b.setAttribute('aria-expanded',!h.classList.toggle('hide'));
+ m.querySelector('label').append(b);
+});
+
+let res=[];
+function update(){
+ const g=$('gr').value===''?-1:+$('gr').value,x=$('sex').value,c={good:0,mid:0,warn:0};res=[];
+ for(const [,id,n,u,a,b,,fn] of F){
+  if(!fn)continue;
+  const el=$(id),card=$('c_'+id),out=$('v_'+id);const old=card.dataset.s;card.dataset.s='';card.className='m';out.textContent='';
+  if(el.value==='')continue;
+  const time=id=='up',d=id=='bp'?+$('dia').value:0;
+  if(!time&&(+el.value<a||+el.value>b||(d&&(d<20||d>=+el.value)))){out.textContent='입력값을 확인해 주세요';continue}
+  const [s,t]=fn(time?el.value:+el.value,g,x,d);
+  card.classList.add(s);card.dataset.s=s;if(old!==s)card.classList.add('flash');out.textContent=t;
+  if(!/선택|입력해/.test(t))c[s]++;
+  res.push(`- ${n}: ${el.value}${d?'/'+d:''}${u} (${t})`);
+ }
+ document.querySelectorAll('.meter i').forEach((m,i)=>{const n=c.good+c.mid+c.warn;m.style.width=(n?[c.good,c.mid,c.warn][i]/n*100:0)+'%'});
+ beat();
+ $('sum').textContent=res.length?`좋음 ${c.good}개 · 보통 ${c.mid}개 · 관심 필요 ${c.warn}개`:'값을 입력하면 결과가 모여요.';
+}
+document.addEventListener('input',e=>{if(e.target.id!='auto')update()});
+
+let timer;
+const halt=()=>{clearInterval(timer);timer=0};
+$('go').onclick=()=>{halt();const t0=performance.now();timer=setInterval(()=>{$('br').value=((performance.now()-t0)/1000).toFixed(1);update()},100)};
+$('stop').onclick=halt;
+$('reset').onclick=()=>{halt();$('br').value='';update()};
+
+const Q={
+'종합':['내 결과에서 잘하는 점 3가지와 먼저 바꿀 점 1가지를 골라 이유를 설명해 줘.','1주일 건강 실천표를 요일별 체크리스트로 만들어 줘.','너는 게임 기획자야. 내 건강 습관을 레벨업 퀘스트로 바꿔 줘.','한 달 뒤 다시 측정할 때 비교할 목표를 현실적으로 정해 줘.'],
+'수면':['내 취침·기상 시간을 바탕으로 더 잘 자는 저녁 루틴을 시간순으로 짜 줘.','중간에 깨는 이유가 될 수 있는 생활 습관을 점검 질문 5개로 알려 줘.','잠이 부족하면 집중력과 기분에 어떤 영향이 있는지 쉽게 설명해 줘.'],
+'운동·체력':['악력과 민첩성을 기르는 운동을 집에서 10분 안에 할 수 있게 알려 줘.','균형감각을 키우는 놀이를 친구와 할 수 있는 것으로 5가지 추천해 줘.','등하교 때 자연스럽게 걸음 수를 늘리는 방법을 알려 줘.'],
+'심장·호흡':['내 혈압과 맥박 수치의 뜻을 초등학생도 알 수 있게 비유로 설명해 줘.','측정값이 정확하게 나오려면 어떤 점을 지켜야 하는지 알려 줘.','심폐 건강에 좋은 유산소 활동을 내 수준에 맞게 추천해 줘.'],
+'수분·디지털':['하루 물 마시는 시간표를 학교 일과에 맞춰 만들어 줘.','스마트폰 사용을 무리 없이 줄이는 3단계 계획을 세워 줘.','잠들기 전 스마트폰 대신 할 수 있는 활동 10가지를 알려 줘.'],
+'마음·집중':['스트레스를 느낄 때 3분 안에 할 수 있는 방법을 알려 줘.','60분 중 순수 집중 시간을 늘릴 수 있는 공부 방법을 제안해 줘.','기분과 컨디션을 매일 기록하는 간단한 일지 양식을 만들어 줘.'],
+'AI 답변 점검':['방금 답변의 근거를 알려 주고, 확실하지 않은 부분은 따로 표시해 줘.','내 나이에 맞지 않거나 무리한 조언이 있는지 다시 검토해 줘.','이 내용 중 보건 선생님께 확인해야 할 것을 정리해 줘.']};
+function ask(q){
+ update();const g=$('gr').value===''?'':$('gr').selectedOptions[0].text,x=$('sex').value;
+ $('auto').value=`너는 청소년 건강 코치야. 나는 ${g} ${x?x+'학생':'학생'}이야.\n[수업에서 간이 측정한 결과]\n${res.join('\n')||'- 아직 입력 안 함'}\n\n[질문] ${q}\n\n진단은 하지 말고, 체중 감량이나 식사 제한은 권하지 마. 쉬운 말로 답해 줘.`;
+}
+function topic(n){
+ [...$('chips').children].forEach(b=>b.setAttribute('aria-pressed',b.textContent==n));
+ $('list').replaceChildren(...Q[n].map(q=>{const b=document.createElement('button');b.className='pq';b.textContent=q;b.onclick=()=>{ask(q);$('copy').textContent='질문 복사하기';$('copy').click();$('auto').scrollIntoView({block:'center',behavior:'smooth'})};return b}));
+}
+for(const n in Q){const b=document.createElement('button');b.className='chip';b.textContent=n;b.onclick=()=>topic(n);$('chips').append(b)}
+topic('종합');
+
+let frozen=false,pos=0,phase=0,prev,last=0;
+const cvs=$('ecg'),cx=cvs.getContext('2d'),SPEED=260,still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const bpm=()=>{const v=+$('hr').value;return v>=30&&v<=220?v:72};
+const wave=p=>[[.18,.03,.14],[.36,.012,-.12],[.4,.013,1],[.44,.015,-.3],[.66,.05,.27]].reduce((a,[m,w,h])=>a+h*Math.exp(-(((p-m)/w)**2)),0);
+function trace(n){
+ for(let i=0;i<n;i+=2){
+  const x=pos+2;phase=(phase+2/SPEED*bpm()/60)%1;
+  const y=cvs.height*.7-wave(phase)*cvs.height*.6;
+  cx.clearRect(x,0,36,cvs.height);
+  cx.beginPath();cx.moveTo(pos,prev??y);cx.lineTo(x,y);cx.stroke();
+  prev=y;pos=x;if(pos>=cvs.width){pos=0}
+ }
+}
+function full(){
+ cvs.width=cvs.clientWidth*2;cvs.height=180;
+ Object.assign(cx,{strokeStyle:'#5ee6cf',lineWidth:4,lineJoin:'round',shadowColor:'#5ee6cf',shadowBlur:10});
+ pos=0;prev=null;trace(cvs.width-2);pos=0;
+}
+function beat(){
+ $('bpm').textContent=bpm();
+ $('bpmNote').textContent=$('hr').value?'내 맥박에 맞춘 리듬':'예시 리듬, 맥박을 입력하면 바뀌어요';
+ document.documentElement.style.setProperty('--beat',60/bpm()+'s');
+}
+function loop(t){
+ if(!frozen){if(cvs.width!==cvs.clientWidth*2)full();trace(Math.min(t-last,50)/1000*SPEED)}
+ last=t;requestAnimationFrame(loop);
+}
+$('dna').innerHTML=Array.from({length:16},(_,i)=>`<i style="--i:${i}"></i>`).join('');
+full();if(!still)requestAnimationFrame(loop);
+
+$('copy').onclick=async e=>{const t=$('auto');if(!t.value)return;try{await navigator.clipboard.writeText(t.value)}catch{t.select();document.execCommand('copy')}e.target.textContent='복사했어요'};
+
+$('save').onclick=async e=>{
+ const btn=e.target;
+ if(!window.html2canvas){btn.textContent='인터넷 연결 후 새로 열어 주세요';return}
+ btn.textContent='이미지 만드는 중…';
+ try{
+  frozen=true;full();
+  const src=[...$('chart').querySelectorAll('input,select,textarea')];
+  const cv=await html2canvas($('chart'),{scale:2,windowWidth:900,onclone:d=>{
+   d.documentElement.classList.add('cap');
+   d.querySelectorAll('[data-x]').forEach(n=>n.remove());
+   d.querySelectorAll('#chart input,#chart select,#chart textarea').forEach(n=>{
+    const i=[...d.querySelectorAll('#chart input,#chart select,#chart textarea')].indexOf(n);n.dataset.i=i});
+   d.querySelectorAll('#chart [data-i]').forEach((n,j)=>{
+    const o=n.id?document.getElementById(n.id):src.filter(s=>!s.id)[[...d.querySelectorAll('#chart [data-i]:not([id])')].indexOf(n)];
+    const box=d.createElement('div');
+    box.textContent=o.tagName=='SELECT'?o.selectedOptions[0].text:o.value||' ';
+    box.style.cssText='width:100%;min-height:42px;padding:8px;border:1px solid #cfe0df;border-radius:8px;white-space:pre-wrap;word-break:break-word';
+    n.dataset.old=1;n.style.display='none';n.after(box);
+   });
+  }});
+  $('img').src=$('dl').href=cv.toDataURL('image/png');
+  $('dl').download=`건강차트_${$('nick').value.replace(/[\\/:*?"<>|]/g,'')||'나'}.png`;
+  $('dlg').showModal();btn.textContent='이미지로 저장하기';
+ }catch{btn.textContent='저장 실패, 화면 캡처를 이용해 주세요'}
+ frozen=false;
+};
+$('day').value=new Date().toLocaleDateString('sv-SE');
+</script></body></html>
